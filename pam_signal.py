@@ -1,5 +1,11 @@
+import os
+
 import numpy as np
 import matplotlib.pyplot as plt
+
+# Οι εικόνες αποθηκεύονται εδώ
+IMAGES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'images')
+os.makedirs(IMAGES_DIR, exist_ok=True)
 
 # ============================
 # 1. Ορισμός παραμέτρων συστήματος
@@ -89,7 +95,9 @@ T_total = n_symbols * T_symbol
 
 # Δημιουργούμε το time axis για το συνολικό σήμα: χρησιμοποιούμε δείγματα με βήμα T_symbol/N
 dt = T_symbol / N
-t = np.arange(0, T_total, dt)
+# Ακέραιος αριθμός δειγμάτων: το np.arange(0, T_total, dt) έδινε μερικές φορές
+# ένα δείγμα παραπάνω, λόγω στρογγυλοποίησης των δεκαδικών
+t = np.arange(n_symbols * N) * dt
 
 # Δημιουργούμε ένα μηδενικό array για x(t)
 x = np.zeros_like(t)
@@ -115,10 +123,11 @@ plt.figure(figsize=(10, 4))
 plt.plot(t * 1e9, x, label='PAM σήμα')
 plt.xlabel('Χρόνος (ns)')
 plt.ylabel('Πλάτος')
-plt.title('Πάλεϊνγκ (PAM) Σήμα με Τριγωνικούς Παλμούς')
+plt.title('Σήμα PAM με τριγωνικούς παλμούς')
 plt.grid(True)
 plt.legend()
 plt.tight_layout()
+plt.savefig(os.path.join(IMAGES_DIR, 'pam_signal.png'), dpi=130)
 plt.show()
 
 
@@ -131,7 +140,7 @@ plt.show()
 # S_X(f) = (E{a_k^2} / T_symbol) * |P(f)|^2
 
 # 1. Αριθμητικός υπολογισμός του P(f) μέσω FFT του παλμού p(t)
-fft_points = 1024  # Αριθμός σημείων για την FFT
+fft_points = max(1024, 4 * N)  # Αριθμός σημείων για την FFT (να μην κόβεται ο παλμός)
 # Σημείωση: Πολλαπλασιάζουμε με το dt για σωστή κλίμακα (προσέγγιση του ολοκληρώματος)
 P_f_fft = np.fft.fft(p, n=fft_points) * dt  
 P_f_fft = np.fft.fftshift(P_f_fft)
@@ -155,14 +164,16 @@ abs_P_f_fft = np.abs(P_f_fft)
 abs_P_f_th = np.abs(P_f_th)
 
 plt.figure(figsize=(10, 5))
-plt.plot(f_axis, abs_P_f_fft, 'b', label='Αριθμητικό |P(f)| (FFT)')
-plt.plot(f_axis, abs_P_f_th, 'r--', label='Θεωρητικό |P(f)|')
-plt.xlabel('Συχνότητα (Hz)')
+plt.plot(f_axis / 1e9, abs_P_f_fft, 'b', label='Αριθμητικό |P(f)| (FFT)')
+plt.plot(f_axis / 1e9, abs_P_f_th, 'r--', label='Θεωρητικό |P(f)|')
+plt.xlabel('Συχνότητα (GHz)')
+plt.xlim(-5 / T_symbol / 1e9, 5 / T_symbol / 1e9)  # κύριος λοβός και πρώτοι πλευρικοί
 plt.ylabel('|P(f)|')
 plt.title('Σύγκριση θεωρητικού και αριθμητικού P(f)')
 plt.grid(True)
 plt.legend()
 plt.tight_layout()
+plt.savefig(os.path.join(IMAGES_DIR, 'pulse_spectrum.png'), dpi=130)
 plt.show()
 
 # 3. Υπολογισμός της φασματικής πυκνότητας ισχύος Sₓ(f)
@@ -178,11 +189,13 @@ print("E{aₖ²} =", E_ak2)  # Αναμενόμενο αποτέλεσμα: 341
 S_X = (E_ak2 / T_symbol) * (abs_P_f_th)**2
 
 plt.figure(figsize=(10, 5))
-plt.plot(f_axis, S_X, 'm', label='Φασματική πυκνότητα ισχύος S_X(f)')
-plt.xlabel('Συχνότητα (Hz)')
+plt.plot(f_axis / 1e9, S_X, 'm', label='Φασματική πυκνότητα ισχύος S_X(f)')
+plt.xlabel('Συχνότητα (GHz)')
+plt.xlim(-5 / T_symbol / 1e9, 5 / T_symbol / 1e9)  # κύριος λοβός και πρώτοι πλευρικοί
 plt.ylabel('S_X(f)')
 plt.title('Φασματική πυκνότητα ισχύος του PAM σήματος')
 plt.grid(True)
 plt.legend()
 plt.tight_layout()
+plt.savefig(os.path.join(IMAGES_DIR, 'power_spectral_density.png'), dpi=130)
 plt.show()
